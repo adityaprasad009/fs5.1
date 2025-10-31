@@ -1,0 +1,77 @@
+const express = require("express");
+const mongoose = require("mongoose");
+
+const app = express();
+app.use(express.json());
+
+mongoose.connect("mongodb://127.0.0.1:27017/studentDB")
+  .then(() => console.log("✅ Connected to MongoDB"))
+  .catch(err => console.error("❌ Connection error:", err));
+
+const studentSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  age: Number,
+  course: String
+});
+
+const Student = mongoose.model("Student", studentSchema);
+
+app.post("/students", async (req, res) => {
+  try {
+    const student = new Student(req.body);
+    const result = await student.save();
+    res.status(201).send(result);
+  } catch (err) {
+    res.status(400).send(err.message);
+  }
+});
+
+
+app.get("/students", async (req, res) => {
+  try {
+    const students = await Student.find();
+    res.send(students);
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
+app.get("/students/:id", async (req, res) => {
+  try {
+    const student = await Student.findById(req.params.id);
+    if (!student) return res.status(404).send("Student not found");
+    res.send(student);
+  } catch (err) {
+    res.status(400).send("Invalid ID");
+  }
+});
+
+
+app.put("/students/:id", async (req, res) => {
+  try {
+    const updatedStudent = await Student.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true } // return updated document
+    );
+    if (!updatedStudent) return res.status(404).send("Student not found");
+    res.send(updatedStudent);
+  } catch (err) {
+    res.status(400).send(err.message);
+  }
+});
+
+
+app.delete("/students/:id", async (req, res) => {
+  try {
+    const result = await Student.findByIdAndDelete(req.params.id);
+    if (!result) return res.status(404).send("Student not found");
+    res.send("Student deleted successfully");
+  } catch (err) {
+    res.status(400).send(err.message);
+  }
+});
+
+app.listen(3000, () => {
+  console.log("🚀 Server running on http://localhost:3000");
+});
